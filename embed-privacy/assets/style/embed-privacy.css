@@ -87,7 +87,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .embed-privacy-overlay label,
-.embed-privacy-overlay p {
+  .embed-privacy-overlay p {
     transition: none;
   }
 }

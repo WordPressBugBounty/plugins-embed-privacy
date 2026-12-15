@@ -2,8 +2,8 @@
 Contributors: epiphyt, kittmedia, krafit
 Tags: oembed, privacy, gutenberg, iframes, performance
 Requires at least: 5.9
-Stable tag: 1.14.0
-Tested up to: 7.1
+Stable tag: 1.14.1
+Tested up to: 7.2
 Requires PHP: 5.6
 License: GPL2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -179,6 +179,20 @@ We are [Epiphyt](https://epiph.yt/en/), your friendly neighborhood WordPress plu
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/embed-privacy)
 
 == Changelog ==
+
+= 1.14.1 =
+* Security: Validate Elementor YouTube URLs before embedding
+* Security: Don't decode the whole content and replace the embeds safely ([CVE-2026-150852](https://www.cve.org/CVERecord?id=CVE-2026-150852), [CVE-2026-150853](https://www.cve.org/CVERecord?id=CVE-2026-150853))
+* Security: Script elements in Divi dynamic content are no longer allowed, only the overlays of Embed Privacy itself are kept
+* Security: Validate the IDs, domains and image files of downloaded thumbnails
+* Security: Local ActivityPub posts only keep text formatting and don't load any remote resources anymore
+* Security: Harden check for embed URL from the current site
+* Fixed: Local ActivityPub posts with an invalid date or missing data don't cause a fatal error anymore
+* Fixed: Bulk editing or restoring a revision of an embed provider removed its settings
+* Fixed: Losing X/Twitter author names with ampersand
+* Fixed: Embeds in BuddyPress activity replies are now replaced
+* Fixed: Embeds in content loaded dynamically into nested elements can now be enabled
+* Removed: Filter `embed_privacy_overlay_character_replacements`, since it doesn't serve a purpose anymore
 
 = 1.14.0 =
 * Added: New attribute `headline_level` for the opt-out shortcode

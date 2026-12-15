@@ -21,6 +21,7 @@ return array(
     'epiphyt\\Embed_Privacy\\admin\\Support_Data' => $baseDir . '/inc/admin/class-support-data.php',
     'epiphyt\\Embed_Privacy\\admin\\User_Interface' => $baseDir . '/inc/admin/class-user-interface.php',
     'epiphyt\\Embed_Privacy\\data\\Embed_Cache' => $baseDir . '/inc/data/class-embed-cache.php',
+    'epiphyt\\Embed_Privacy\\data\\HTML_Elements' => $baseDir . '/inc/data/class-html-elements.php',
     'epiphyt\\Embed_Privacy\\data\\Providers' => $baseDir . '/inc/data/class-providers.php',
     'epiphyt\\Embed_Privacy\\data\\Replacer' => $baseDir . '/inc/data/class-replacer.php',
     'epiphyt\\Embed_Privacy\\embed\\Assets' => $baseDir . '/inc/embed/class-assets.php',

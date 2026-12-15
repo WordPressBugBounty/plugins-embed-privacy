@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitec187b072ba0d77c793112916e116d12
+class ComposerStaticInit4cee234fd301bf4cf1592ba876a41c6f
 {
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
@@ -22,6 +22,7 @@ class ComposerStaticInitec187b072ba0d77c793112916e116d12
         'epiphyt\\Embed_Privacy\\admin\\Support_Data' => __DIR__ . '/../..' . '/inc/admin/class-support-data.php',
         'epiphyt\\Embed_Privacy\\admin\\User_Interface' => __DIR__ . '/../..' . '/inc/admin/class-user-interface.php',
         'epiphyt\\Embed_Privacy\\data\\Embed_Cache' => __DIR__ . '/../..' . '/inc/data/class-embed-cache.php',
+        'epiphyt\\Embed_Privacy\\data\\HTML_Elements' => __DIR__ . '/../..' . '/inc/data/class-html-elements.php',
         'epiphyt\\Embed_Privacy\\data\\Providers' => __DIR__ . '/../..' . '/inc/data/class-providers.php',
         'epiphyt\\Embed_Privacy\\data\\Replacer' => __DIR__ . '/../..' . '/inc/data/class-replacer.php',
         'epiphyt\\Embed_Privacy\\embed\\Assets' => __DIR__ . '/../..' . '/inc/embed/class-assets.php',
@@ -65,7 +66,7 @@ class ComposerStaticInitec187b072ba0d77c793112916e116d12
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->classMap = ComposerStaticInitec187b072ba0d77c793112916e116d12::$classMap;
+            $loader->classMap = ComposerStaticInit4cee234fd301bf4cf1592ba876a41c6f::$classMap;
 
         }, null, ClassLoader::class);
     }
