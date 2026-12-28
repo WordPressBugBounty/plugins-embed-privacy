@@ -98,6 +98,28 @@ final class Replacement {
 	}
 	
 	/**
+	 * Get the HTML of an embed found in the content to store in its overlay.
+	 * 
+	 * @since	1.14.3
+	 * 
+	 * @param	string	$html Embed HTML
+	 * @param	array	$attributes Embed attributes
+	 * @return	string Filtered embed HTML
+	 */
+	private function get_embed_html( $html, array $attributes ) {
+		/**
+		 * Filter the HTML of an embed found in the content before it is stored in its overlay.
+		 * 
+		 * @since	1.14.3
+		 * 
+		 * @param	string									$html Embed HTML
+		 * @param	\epiphyt\Embed_privacy\embed\Provider	$provider Provider object
+		 * @param	mixed[]									$attributes Current attributes
+		 */
+		return (string) \apply_filters( 'embed_privacy_overlay_embed_html', $html, $this->provider, $attributes );
+	}
+	
+	/**
 	 * Get the (base) host of the current site.
 	 * If WordPress is installed on a sub domain, the base domain is returned.
 	 * 
@@ -130,6 +152,57 @@ final class Replacement {
 		$hosts[ $blog_id ] = $host;
 		
 		return $host;
+	}
+	
+	/**
+	 * Get all matches of a regular expression in content.
+	 * 
+	 * Matches that start or end inside a comment or a script, style or textarea
+	 * element are ignored, since replacing them would break out of it.
+	 * 
+	 * @since	1.14.3
+	 * 
+	 * @param	string	$regex Regular expression
+	 * @param	string	$content Content to search in
+	 * @return	array<int, array{html: string, offset: int, original_pattern: string|null}> List of matches
+	 */
+	private static function get_matches( $regex, $content ) {
+		$matches = [];
+		$offset = 0;
+		$ranges = HTML_Elements::get_skipped_ranges( $content );
+		
+		while (
+			$offset <= \strlen( $content )
+			&& \preg_match( $regex, $content, $match, \PREG_OFFSET_CAPTURE, $offset )
+		) {
+			list( $html, $start ) = $match[0];
+			$end = $start + \strlen( $html );
+			// always move forward, even for an empty match
+			$offset = \max( $end, $start + 1 );
+			
+			foreach ( $ranges as $range ) {
+				if ( $start > $range['start'] && $start < $range['end'] ) {
+					$offset = $range['end'];
+					
+					continue 2;
+				}
+				
+				// there may be another match before or after the range
+				if ( $end > $range['start'] && $end < $range['end'] ) {
+					$offset = $start + 1;
+					
+					continue 2;
+				}
+			}
+			
+			$matches[] = [
+				'html' => $html,
+				'offset' => $start,
+				'original_pattern' => isset( $match['original_pattern'] ) ? $match['original_pattern'][0] : null,
+			];
+		}
+		
+		return $matches;
 	}
 	
 	/**
@@ -332,7 +405,7 @@ final class Replacement {
 			$attributes['height'] = $element->hasAttribute( 'height' ) ? $element->getAttribute( 'height' ) : 0;
 			$attributes['width'] = $element->hasAttribute( 'width' ) ? $element->getAttribute( 'width' ) : 0;
 			
-			$overlay = Template::get( $this->provider, $item['html'], $attributes );
+			$overlay = Template::get( $this->provider, $this->get_embed_html( $item['html'], $attributes ), $attributes );
 			
 			if ( \str_contains( $overlay, 'embed-privacy-container' ) ) {
 				$replacements[] = [
@@ -356,16 +429,20 @@ final class Replacement {
 			$content = HTML_Elements::replace( $content, $replacements );
 		}
 		
-		$i = -1;
-		
 		// embeds for other elements need to be handled manually
 		if (
 			empty( $this->replacements )
 			&& ! empty( $attributes['regex'] )
 			&& ! $this->provider->is_unknown()
 			&& ! $this->provider->is_disabled()
-			&& \preg_match_all( $attributes['regex'], $content, $matches ) >= 1
 		) {
+			$matches = self::get_matches( $attributes['regex'], $content );
+			
+			if ( empty( $matches ) ) {
+				return $content;
+			}
+			
+			$replacements = [];
 			$ignored_attributes = [
 				'data-*',
 				'href',
@@ -382,7 +459,7 @@ final class Replacement {
 			 * @param	string[]								$matches List of matched content
 			 * @param	\epiphyt\Embed_privacy\embed\Provider	$provider Current provider
 			 */
-			$ignored_attributes = (array) \apply_filters( 'embed_privacy_ignored_match_attributes', $ignored_attributes, $matches[0], $this->provider );
+			$ignored_attributes = (array) \apply_filters( 'embed_privacy_ignored_match_attributes', $ignored_attributes, \array_column( $matches, 'html' ), $this->provider );
 			
 			$ignored_attributes = \implode( '|', \array_map( static function( $item ) {
 				return \preg_quote( \trim( $item ), '/' );
@@ -390,20 +467,20 @@ final class Replacement {
 			// allow wildcard
 			$ignored_attributes = \str_replace( '\*', '(.*)', $ignored_attributes );
 			
-			foreach ( $matches[0] as $matched_content ) {
-				++$i;
+			foreach ( $matches as $match ) {
+				$matched_content = $match['html'];
 				
 				if ( \str_contains( $matched_content, 'embed-privacy-' ) ) {
 					continue;
 				}
 				
-				if ( isset( $matches['original_pattern'] ) ) {
-					if ( empty( $matches['original_pattern'][ $i ] ) ) {
+				if ( $match['original_pattern'] !== null ) {
+					if ( empty( $match['original_pattern'] ) ) {
 						continue;
 					}
 					
 					// the original pattern must not be inside a href attribute
-					if ( \preg_match( '/(' . $ignored_attributes . ')="([^"]*)' . \preg_quote( $matches['original_pattern'][ $i ], '/' ) . '/', $matched_content ) ) {
+					if ( \preg_match( '/(' . $ignored_attributes . ')="([^"]*)' . \preg_quote( $match['original_pattern'], '/' ) . '/', $matched_content ) ) {
 						continue;
 					}
 				}
@@ -414,7 +491,7 @@ final class Replacement {
 					$this->provider->is_system()
 					&& \str_contains( $matched_content, 'class="wp-block-embed__wrapper' )
 				) {
-					return $content;
+					break;
 				}
 				
 				/**
@@ -431,17 +508,15 @@ final class Replacement {
 				$should_replace = \apply_filters( 'embed_privacy_should_replace_match', true, $matched_content, $this->provider, $content, $attributes );
 				
 				if ( $should_replace ) {
-					$content = \str_replace(
-						$matched_content,
-						Template::get(
-							$this->provider,
-							$matched_content,
-							$attributes
-						),
-						$content
-					);
+					$replacements[] = [
+						'html' => $matched_content,
+						'offset' => $match['offset'],
+						'replace' => Template::get( $this->provider, $this->get_embed_html( $matched_content, $attributes ), $attributes ),
+					];
 				}
 			}
+			
+			$content = HTML_Elements::replace( $content, $replacements );
 		}
 		
 		return $content;
